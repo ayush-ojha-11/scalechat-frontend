@@ -1,0 +1,43 @@
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from "@/components/ui/card";
+
+import { RegisterForm } from "@/features/auth/components/register-form";
+import Link from "next/link";
+
+export const metadata = {
+  title: "Create Account",
+};
+
+export default function RegisterPage() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Create your ScaleChat account</CardTitle>
+
+        <CardDescription>Enter your details to get started.</CardDescription>
+      </CardHeader>
+
+      <CardContent>
+        <RegisterForm />
+      </CardContent>
+
+      <CardFooter className="justify-center">
+        <p className="text-sm text-muted">
+          Already have an account?{" "}
+          <Link
+            href="/login"
+            className="font-medium text-primary hover:text-primary-hover"
+          >
+            Sign in
+          </Link>
+        </p>
+      </CardFooter>
+    </Card>
+  );
+}
