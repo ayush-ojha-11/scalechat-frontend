@@ -15,7 +15,10 @@ import {
   removeRefreshToken,
 } from "@/features/auth/services/token-storage";
 
-import { refreshSession } from "@/features/auth/services/auth-service";
+import {
+  refreshSession,
+  logoutUser,
+} from "@/features/auth/services/auth-service";
 
 import { getCurrentUser } from "@/features/users/services/user-service";
 
@@ -32,10 +35,19 @@ export function AuthProvider({ children }) {
     saveRefreshToken(refreshToken);
   }, []);
 
-  const logout = useCallback(() => {
-    setUser(null);
-    setAccessToken(null);
-    removeRefreshToken();
+  const logout = useCallback(async () => {
+    const refreshToken = getRefreshToken();
+    try {
+      if (refreshToken) {
+        await logoutUser(refreshToken);
+      }
+    } catch (error) {
+      console.error("Backend logout failed:", error);
+    } finally {
+      setUser(null);
+      setAccessToken(null);
+      removeRefreshToken();
+    }
   }, []);
 
   useEffect(() => {
