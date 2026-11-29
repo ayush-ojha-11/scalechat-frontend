@@ -9,9 +9,8 @@ function formatConversationTime(dateValue) {
   if (Number.isNaN(date.getTime())) return "";
 
   const now = new Date();
-  const isToday = date.toDateString() === now.toDateString();
 
-  if (isToday) {
+  if (date.toDateString() === now.toDateString()) {
     return date.toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
@@ -31,7 +30,12 @@ function formatConversationTime(dateValue) {
   });
 }
 
-export function ConversationItem({ conversation, currentUserId }) {
+export function ConversationItem({
+  conversation,
+  currentUserId,
+  isSelected,
+  onClick,
+}) {
   const otherParticipants = conversation.participants.filter(
     (participant) => participant.id !== currentUserId,
   );
@@ -54,7 +58,10 @@ export function ConversationItem({ conversation, currentUserId }) {
     <Button
       type="button"
       variant="ghost"
-      className="flex h-auto w-full items-center justify-start gap-3 rounded-xl p-3 text-left"
+      onClick={onClick}
+      className={`flex h-auto w-full items-center justify-start gap-3 rounded-xl p-3 text-left ${
+        isSelected ? "bg-secondary" : ""
+      }`}
     >
       <Avatar fallback={username.slice(0, 2).toUpperCase()} size="md" />
 

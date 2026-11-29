@@ -7,7 +7,10 @@ import { useConversations } from "@/features/conversations/hooks/use-conversatio
 
 import { ConversationItem } from "./conversation-item";
 
-export function ConversationList() {
+export function ConversationList({
+  selectedConversationId,
+  onSelectConversation,
+}) {
   const { user, accessToken } = useAuth();
 
   const {
@@ -74,6 +77,8 @@ export function ConversationList() {
                   key={conversation.id}
                   conversation={conversation}
                   currentUserId={user?.id}
+                  isSelected={conversation.id === selectedConversationId}
+                  onClick={() => onSelectConversation(conversation)}
                 />
               ))}
             </div>

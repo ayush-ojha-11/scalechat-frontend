@@ -1,17 +1,13 @@
-"use client";
-
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useAuth } from "@/features/auth/store/auth-context";
 import { ConversationList } from "./conversation-list";
+import { Input } from "@/components/ui/input";
 
-export function ChatSidebar() {
+export function ChatSidebar({ selectedConversationId, onSelectConversation }) {
   const { user, logout } = useAuth();
-
   return (
     <aside className="flex h-full w-80 shrink-0 flex-col border-r border-border bg-surface">
-      {/* Branding */}
       <div className="flex h-16 items-center justify-between border-b border-border px-5">
         <h1 className="text-xl font-bold tracking-tight text-foreground">
           Scale<span className="text-primary">Chat</span>
@@ -27,7 +23,6 @@ export function ChatSidebar() {
         </Button>
       </div>
 
-      {/* Search */}
       <div className="border-b border-border p-4">
         <Input
           type="search"
@@ -36,10 +31,11 @@ export function ChatSidebar() {
         />
       </div>
 
-      {/* Conversation list */}
-      <ConversationList />
+      <ConversationList
+        selectedConversationId={selectedConversationId}
+        onSelectConversation={onSelectConversation}
+      />
 
-      {/* User profile */}
       <div className="mt-auto flex items-center gap-3 border-t border-border p-4">
         <Avatar
           fallback={user?.username?.slice(0, 2).toUpperCase() || "U"}
