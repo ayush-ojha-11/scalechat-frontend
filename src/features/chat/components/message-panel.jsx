@@ -7,6 +7,7 @@ import { Loading } from "@/components/ui/loading";
 import { useAuth } from "@/features/auth/store/auth-context";
 import { useMessages } from "@/features/messages/hooks/use-messages";
 import { useConversationSocket } from "@/features/realtime/hooks/use-conversation-socket";
+import { useTypingIndicator } from "@/features/realtime/hooks/use-typing-indicator";
 import { useState, useEffect, useRef } from "react";
 
 function formatMessageTime(dateValue) {
@@ -43,10 +44,17 @@ export function MessagePanel({
     receiveMessage,
   } = useMessages(conversation.id, accessToken, socket, isConnected);
 
+  const { typingUsers, startTyping, stopTyping } = useTypingIndicator({
+    socket,
+    isConnected,
+    conversationId: conversation.id,
+  });
+
   const { isJoined } = useConversationSocket({
     socket,
     isConnected,
     conversationId: conversation.id,
+    userId: user?.id,
     onNewMessage: receiveMessage,
   });
 
@@ -89,6 +97,8 @@ export function MessagePanel({
 
     if (!trimmedContent || isSending || !isJoined) return;
 
+    stopTyping();
+
     const success = await sendMessage(trimmedContent);
 
     if (success) {
@@ -108,12 +118,28 @@ export function MessagePanel({
           <h2 className="truncate text-sm font-semibold text-foreground">
             {conversationName}
           </h2>
-
-          <p className="text-xs text-muted">
-            {conversation.type === "direct"
-              ? "Direct message"
-              : "Group conversation"}
-          </p>
+          {/* For status */}
+          {typingUsers.length > 0 ? (
+            <div>
+              <p className="text-xs text-muted">
+                {typingUsers.length > 0 && (
+                  <>
+                    {conversation.type === "direct" ? (
+                      "Typing"
+                    ) : (
+                      <>
+                        {typingUsers.map((user) => user.username).join(", ")}
+                        {typingUsers.length === 1 ? " is" : " are"} typing{" "}
+                      </>
+                    )}
+                    <span className="ml-1 animate-pulse">...</span>
+                  </>
+                )}
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs text-muted">Direct Message</p>
+          )}
         </div>
       </header>
 
@@ -178,6 +204,18 @@ export function MessagePanel({
             })}
           </div>
         )}
+
+        {typingUsers.length > 0 && (
+          <div className="mt-4 flex justify-start">
+            <div className="rounded-2xl rounded-bl-md border border-border bg-surface px-4 py-2.5">
+              <p className="text-xs text-muted">
+                {typingUsers.map((user) => user.username).join(", ")}
+                {typingUsers.length === 1 ? " is" : " are"} typing
+                <span className="ml-1 animate-pulse">...</span>
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Send error */}
@@ -195,7 +233,17 @@ export function MessagePanel({
             type="text"
             placeholder="Type a message..."
             value={content}
-            onChange={(event) => setContent(event.target.value)}
+            onChange={(event) => {
+              const value = event.target.value;
+
+              setContent(value);
+
+              if (value.trim()) {
+                startTyping();
+              } else {
+                stopTyping();
+              }
+            }}
             disabled={isSending}
             aria-label="Type a message"
           />

@@ -6,6 +6,7 @@ export function useConversationSocket({
   socket,
   isConnected,
   conversationId,
+  userId,
   onNewMessage,
 }) {
   const [room, setRoom] = useState({
@@ -21,7 +22,27 @@ export function useConversationSocket({
 
     function handleNewMessage(message) {
       if (message.conversation_id !== conversationId) return;
+      // Add incoming message to react state
       onNewMessage(message);
+
+      // Don't mark our own msgs as delivered
+      if (message.sender_id === userId) return;
+
+      // Notify backend that this recipient received the message
+      socket.emit(
+        "message:delivered",
+        {
+          messageId: message.id,
+        },
+        (response) => {
+          if (!response?.success) {
+            console.error(
+              "Failed to mark message as delivered:",
+              response?.message,
+            );
+          }
+        },
+      );
     }
 
     socket.on("message:new", handleNewMessage);
@@ -51,7 +72,7 @@ export function useConversationSocket({
         socket.emit("conversation:leave", { conversationId });
       }
     };
-  }, [socket, isConnected, conversationId, onNewMessage]);
+  }, [socket, isConnected, conversationId, onNewMessage, userId]);
 
   const isJoined =
     room.socket === socket &&
