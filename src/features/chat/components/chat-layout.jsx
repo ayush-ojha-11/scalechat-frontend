@@ -6,6 +6,7 @@ import { useSocket } from "@/features/realtime/hooks/use-socket";
 
 import { ChatSidebar } from "./chat-sidebar";
 import { MessagePanel } from "./message-panel";
+import { MessageCircle } from "lucide-react";
 
 export function ChatLayout() {
   const { accessToken } = useAuth();
@@ -32,7 +33,7 @@ export function ChatLayout() {
           <div className="flex flex-1 items-center justify-center p-6">
             <div className="max-w-sm text-center">
               <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-3xl text-primary">
-                <span aria-hidden="true">✉</span>
+                <MessageCircle size={24} />
               </div>
 
               <h2 className="text-xl font-semibold text-foreground">
@@ -43,7 +44,16 @@ export function ChatLayout() {
                 Select a conversation from your sidebar to start messaging.
               </p>
 
-              <p className="mt-4 text-xs text-muted">Connection: {status}</p>
+              <p className="mt-4 text-xs text-muted">
+                Connection:{" "}
+                <span
+                  className={
+                    status === "connected" ? "text-green-500" : "text-red-500"
+                  }
+                >
+                  {status}
+                </span>
+              </p>
 
               {error && (
                 <p className="mt-2 text-xs text-danger">

@@ -1,21 +1,30 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import {
-  getMessages,
-  sendMessage as sendMessageRequest,
-} from "../services/message-service";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getMessages } from "../services/message-service";
 
 const EMPTY_RESULT = {
   conversationId: null,
   accessToken: null,
   messages: [],
   error: null,
+  nextCursor: null,
+  hasMore: false,
 };
+
+function normalizeMessage(message) {
+  return {
+    ...message,
+    read_at: message.read_at ?? null,
+  };
+}
+
 export function useMessages(conversationId, accessToken, socket, isConnected) {
   const [result, setResult] = useState(EMPTY_RESULT);
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState(null);
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+  const loadingOlderRef = useRef(false);
 
   const isCurrentResult =
     result.conversationId === conversationId &&
@@ -39,28 +48,90 @@ export function useMessages(conversationId, accessToken, socket, isConnected) {
           setResult({
             conversationId,
             accessToken,
-            messages: data.messages,
+            messages: data.messages.map(normalizeMessage),
             error: null,
+            nextCursor: data.pagination.nextCursor,
+            hasMore: data.pagination.hasMore,
           });
         }
       } catch (error) {
         if (controller.signal.aborted) return;
+
         setResult({
           conversationId,
           accessToken,
           messages: [],
           error: error.message,
+          nextCursor: null,
+          hasMore: false,
         });
       }
     }
 
     loadMessages();
+
     return () => controller.abort();
   }, [conversationId, accessToken]);
 
   const messages = isCurrentResult ? result.messages : [];
   const error = isCurrentResult ? result.error : null;
+  const hasMore = isCurrentResult && result.hasMore;
+
   const isLoading = Boolean(conversationId && accessToken) && !isCurrentResult;
+
+  const loadOlderMessages = useCallback(async () => {
+    if (
+      !conversationId ||
+      !accessToken ||
+      !isCurrentResult ||
+      !result.hasMore ||
+      !result.nextCursor ||
+      loadingOlderRef.current
+    ) {
+      return;
+    }
+
+    loadingOlderRef.current = true;
+    setIsLoadingOlder(true);
+
+    try {
+      const data = await getMessages({
+        conversationId,
+        accessToken,
+        limit: 50,
+        cursor: result.nextCursor,
+      });
+
+      setResult((current) => {
+        if (
+          current.conversationId !== conversationId ||
+          current.accessToken !== accessToken
+        ) {
+          return current;
+        }
+
+        const existingIds = new Set(
+          current.messages.map((message) => message.id),
+        );
+
+        const olderMessages = data.messages
+          .filter((message) => !existingIds.has(message.id))
+          .map(normalizeMessage);
+
+        return {
+          ...current,
+          messages: [...olderMessages, ...current.messages],
+          nextCursor: data.pagination.nextCursor,
+          hasMore: data.pagination.hasMore,
+        };
+      });
+    } catch (error) {
+      console.error("Failed to load older messages:", error);
+    } finally {
+      loadingOlderRef.current = false;
+      setIsLoadingOlder(false);
+    }
+  }, [conversationId, accessToken, isCurrentResult, result]);
 
   const sendMessage = useCallback(
     async (content) => {
@@ -110,15 +181,13 @@ export function useMessages(conversationId, accessToken, socket, isConnected) {
             return current;
           }
 
-          const alreadyExists = current.messages.some(
-            (item) => item.id === message.id,
-          );
-
-          if (alreadyExists) return current;
+          if (current.messages.some((item) => item.id === message.id)) {
+            return current;
+          }
 
           return {
             ...current,
-            messages: [...current.messages, message],
+            messages: [...current.messages, normalizeMessage(message)],
           };
         });
 
@@ -142,15 +211,39 @@ export function useMessages(conversationId, accessToken, socket, isConnected) {
         ) {
           return current;
         }
-        const alreadyExists = current.messages.some(
-          (item) => item.id === message.id,
-        );
 
-        if (alreadyExists) return current;
+        if (current.messages.some((item) => item.id === message.id)) {
+          return current;
+        }
 
         return {
           ...current,
-          messages: [...current.messages, message],
+          messages: [...current.messages, normalizeMessage(message)],
+        };
+      });
+    },
+    [accessToken, conversationId],
+  );
+
+  const updateMessagesRead = useCallback(
+    ({ messageIds, readAt }) => {
+      const readMessageIds = new Set(messageIds);
+
+      setResult((current) => {
+        if (
+          current.conversationId !== conversationId ||
+          current.accessToken !== accessToken
+        ) {
+          return current;
+        }
+
+        return {
+          ...current,
+          messages: current.messages.map((message) =>
+            readMessageIds.has(message.id)
+              ? { ...message, read_at: readAt }
+              : message,
+          ),
         };
       });
     },
@@ -160,10 +253,13 @@ export function useMessages(conversationId, accessToken, socket, isConnected) {
   return {
     messages,
     isLoading,
-    isSending,
+    isLoadingOlder,
+    hasMore,
     error,
     sendError,
     sendMessage,
     receiveMessage,
+    updateMessagesRead,
+    loadOlderMessages,
   };
 }

@@ -71,7 +71,7 @@ export default function HomePage() {
         {/* Footer */}
         <footer className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-3 border-t border-gray-100 px-6 py-6 sm:flex-row">
           <p className="text-xs text-gray-400">
-            © 2026 ScaleChat. All rights reserved.
+            © 2026 Finest Platforms. All rights reserved.
           </p>
 
           <p className="text-xs text-gray-400">
