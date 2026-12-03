@@ -1,15 +1,19 @@
 "use client";
 
+import { MessageCircle, Plus, Search } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Loading } from "@/components/ui/loading";
 import { useAuth } from "@/features/auth/store/auth-context";
 import { useConversations } from "@/features/conversations/hooks/use-conversations";
 
 import { ConversationItem } from "./conversation-item";
+import Link from "next/link";
 
 export function ConversationList({
   selectedConversationId,
   onSelectConversation,
+  searchQuery = "",
 }) {
   const { user, accessToken } = useAuth();
 
@@ -23,24 +27,41 @@ export function ConversationList({
     refresh,
   } = useConversations(accessToken);
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const filteredConversations = conversations.filter((conversation) => {
+    const participants = conversation.participants || [];
+
+    const participantNames = participants
+      .map((participant) => participant.username || "")
+      .join(" ");
+
+    const lastMessage = conversation.last_message_content || "";
+
+    return `${participantNames} ${lastMessage}`
+      .toLowerCase()
+      .includes(normalizedQuery);
+  });
+
   return (
-    <section className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between px-4 pb-3 pt-5">
+    <section className="flex h-full min-h-0 flex-col">
+      {/* Section heading */}
+      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-4 pt-4 sm:pt-5">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
           Messages
         </h2>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="New conversation"
+        <Link
+          href="/chat/new"
+          className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
         >
-          +
-        </Button>
+          <Plus size={16} />
+          <span>New message</span>
+        </Link>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-2 pb-3">
+      {/* Conversation results */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3">
         {isLoading ? (
           <div className="flex justify-center py-10">
             <Loading text="Loading conversations..." />
@@ -60,7 +81,9 @@ export function ConversationList({
             </Button>
           </div>
         ) : conversations.length === 0 ? (
-          <div className="px-3 py-10 text-center">
+          <div className="flex flex-col items-center px-4 py-12 text-center">
+            <MessageCircle className="mb-3 h-9 w-9 text-muted" />
+
             <p className="text-sm font-medium text-foreground">
               No conversations yet
             </p>
@@ -69,10 +92,22 @@ export function ConversationList({
               Start a new conversation to see your messages here.
             </p>
           </div>
+        ) : filteredConversations.length === 0 ? (
+          <div className="flex flex-col items-center px-4 py-12 text-center">
+            <Search className="mb-3 h-8 w-8 text-muted" />
+
+            <p className="text-sm font-medium text-foreground">
+              No results found
+            </p>
+
+            <p className="mt-1 text-xs text-muted">
+              Try searching with another name or message.
+            </p>
+          </div>
         ) : (
           <>
             <div className="space-y-1">
-              {conversations.map((conversation) => (
+              {filteredConversations.map((conversation) => (
                 <ConversationItem
                   key={conversation.id}
                   conversation={conversation}
@@ -85,13 +120,15 @@ export function ConversationList({
 
             {error && <p className="px-3 py-2 text-xs text-danger">{error}</p>}
 
-            {hasMore && (
+            {/* Pagination */}
+            {!normalizedQuery && hasMore && (
               <div className="flex justify-center py-3">
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   loading={isLoadingMore}
+                  disabled={isLoadingMore}
                   onClick={loadMore}
                 >
                   Load more

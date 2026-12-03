@@ -1,42 +1,50 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { LogOut } from "lucide-react";
+
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/features/auth/store/auth-context";
-import { ConversationList } from "./conversation-list";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/features/auth/store/auth-context";
+
+import { ConversationList } from "./conversation-list";
 
 export function ChatSidebar({ selectedConversationId, onSelectConversation }) {
   const { user, logout } = useAuth();
-  return (
-    <aside className="flex h-full w-80 shrink-0 flex-col border-r border-border bg-surface">
-      <div className="flex h-16 items-center justify-between border-b border-border px-5">
-        <h1 className="text-xl font-bold tracking-tight text-foreground">
-          Scale<span className="text-primary">Chat</span>
-        </h1>
+  const [searchQuery, setSearchQuery] = useState("");
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="More options"
+  return (
+    <aside className="flex h-full w-full min-w-0 flex-col border-r border-border bg-surface md:w-80">
+      <div className="flex h-16 shrink-0 items-center border-b border-border px-4 sm:px-5">
+        <Link
+          href="/chat"
+          className="text-xl font-bold tracking-tight text-foreground"
         >
-          ⋯
-        </Button>
+          Scale<span className="text-primary">Chat</span>
+        </Link>
       </div>
 
-      <div className="border-b border-border p-4">
+      <div className="shrink-0 border-b border-border p-3 sm:p-4">
         <Input
           type="search"
           placeholder="Search conversations..."
           aria-label="Search conversations"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
         />
       </div>
 
-      <ConversationList
-        selectedConversationId={selectedConversationId}
-        onSelectConversation={onSelectConversation}
-      />
+      <div className="min-h-0 flex-1">
+        <ConversationList
+          selectedConversationId={selectedConversationId}
+          onSelectConversation={onSelectConversation}
+          searchQuery={searchQuery}
+        />
+      </div>
 
-      <div className="mt-auto flex items-center gap-3 border-t border-border p-4">
+      <div className="flex shrink-0 items-center gap-2 border-t border-border p-3 sm:gap-3 sm:p-4">
         <Avatar
           fallback={user?.username?.slice(0, 2).toUpperCase() || "U"}
           size="md"
@@ -46,12 +54,19 @@ export function ChatSidebar({ selectedConversationId, onSelectConversation }) {
           <p className="truncate text-sm font-semibold text-foreground">
             {user?.username || "User"}
           </p>
-
           <p className="truncate text-xs text-muted">{user?.email || ""}</p>
         </div>
 
-        <Button type="button" variant="ghost" size="sm" onClick={logout}>
-          Logout
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={logout}
+          className="shrink-0 gap-1.5 px-2 text-red-600 sm:px-3"
+          aria-label="Logout"
+        >
+          <LogOut size={16} />
+          <span>Logout</span>
         </Button>
       </div>
     </aside>

@@ -14,6 +14,7 @@ function formatConversationTime(dateValue) {
     return date.toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
+      hour12: true,
     });
   }
 
@@ -36,7 +37,7 @@ export function ConversationItem({
   isSelected,
   onClick,
 }) {
-  const otherParticipants = conversation.participants.filter(
+  const otherParticipants = (conversation.participants || []).filter(
     (participant) => participant.id !== currentUserId,
   );
 
@@ -59,24 +60,37 @@ export function ConversationItem({
       type="button"
       variant="ghost"
       onClick={onClick}
-      className={`flex h-auto w-full items-center justify-start gap-3 rounded-xl p-3 text-left ${
-        isSelected ? "bg-secondary" : ""
+      aria-current={isSelected ? "true" : undefined}
+      className={`group flex h-auto min-h-19 w-full items-center justify-start gap-3 rounded-xl px-3 py-3 text-left transition-colors ${
+        isSelected
+          ? "bg-primary/10 hover:bg-primary/15"
+          : "hover:bg-surface-secondary"
       }`}
     >
-      <Avatar fallback={username.slice(0, 2).toUpperCase()} size="md" />
+      <div className="shrink-0">
+        <Avatar fallback={username.slice(0, 2).toUpperCase()} size="md" />
+      </div>
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <p className="truncate text-sm font-semibold text-foreground">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <p
+            className={`truncate text-sm ${
+              isSelected
+                ? "font-semibold text-primary"
+                : "font-semibold text-foreground"
+            }`}
+          >
             {username}
           </p>
 
-          <span className="shrink-0 text-xs text-muted">
+          <span className="shrink-0 text-[11px] text-muted">
             {formatConversationTime(timestamp)}
           </span>
         </div>
 
-        <p className="mt-1 truncate text-xs text-muted">{messagePreview}</p>
+        <p className="mt-1 truncate text-xs leading-5 text-muted">
+          {messagePreview}
+        </p>
       </div>
     </Button>
   );

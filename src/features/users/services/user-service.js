@@ -8,3 +8,15 @@ export async function getCurrentUser(accessToken) {
 
   return response.data.user;
 }
+
+export async function searchusers({ query, accessToken, limit = 20, signal }) {
+  const params = new URLSearchParams({ q: query, limit: String(limit) });
+
+  const response = await apiRequest(`/users/search?${params.toString()}`, {
+    method: "GET",
+    token: accessToken,
+    signal,
+  });
+
+  return response.data.users;
+}

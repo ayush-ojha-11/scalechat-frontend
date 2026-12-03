@@ -9,6 +9,7 @@ import {
 import { GuestRoute } from "@/features/auth/components/guest-route";
 
 import { RegisterForm } from "@/features/auth/components/register-form";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 export const metadata = {
@@ -18,6 +19,9 @@ export const metadata = {
 export default function RegisterPage() {
   return (
     <GuestRoute>
+      <Link href={"/"} className="flex items-center gap-1 pb-2">
+        <ArrowLeft size={12} /> <span className="text-sm">Back to home</span>
+      </Link>
       <Card>
         <CardHeader>
           <CardTitle>Create your ScaleChat account</CardTitle>

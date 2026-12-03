@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
-import { Check, CheckCheck } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck } from "lucide-react";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,7 @@ export function MessagePanel({
   accessToken,
   socket,
   isConnected,
+  onBack,
 }) {
   const { user } = useAuth();
 
@@ -71,7 +72,6 @@ export function MessagePanel({
     onNewMessage: receiveMessage,
   });
 
-  // Track whether the user is close to the bottom.
   function handleMessagesScroll() {
     const container = messagesContainerRef.current;
 
@@ -82,7 +82,6 @@ export function MessagePanel({
 
     isNearBottomRef.current = distanceFromBottom <= 100;
 
-    // Load older messages when the user scrolls near the top.
     if (
       container.scrollTop <= 100 &&
       !isLoading &&
@@ -99,7 +98,6 @@ export function MessagePanel({
     }
   }
 
-  // Maintain the scroll position when older messages are prepended.
   useLayoutEffect(() => {
     const container = messagesContainerRef.current;
 
@@ -116,7 +114,6 @@ export function MessagePanel({
 
         pendingOlderScrollRef.current = null;
       } else if (!isLoadingOlder) {
-        // No older messages were added.
         pendingOlderScrollRef.current = null;
       }
 
@@ -124,7 +121,6 @@ export function MessagePanel({
       return;
     }
 
-    // Opening or switching conversations: show the latest messages.
     if (shouldJumpToLatestRef.current) {
       container.scrollTop = container.scrollHeight;
 
@@ -134,7 +130,6 @@ export function MessagePanel({
       messages.length > previousMessageCountRef.current &&
       isNearBottomRef.current
     ) {
-      // New incoming or outgoing message: scroll only if already near bottom.
       container.scrollTo({
         top: container.scrollHeight,
         behavior: "smooth",
@@ -144,7 +139,6 @@ export function MessagePanel({
     previousMessageCountRef.current = messages.length;
   }, [conversation.id, messages, isLoading, isLoadingOlder]);
 
-  // Reset scroll state when switching conversations.
   useEffect(() => {
     if (previousConversationIdRef.current === conversation.id) return;
 
@@ -155,8 +149,6 @@ export function MessagePanel({
     pendingOlderScrollRef.current = null;
   }, [conversation.id]);
 
-  // Mark incoming messages as read when the conversation is opened
-  // or when new messages arrive while it is open.
   useEffect(() => {
     if (!socket || !isConnected || !isJoined || isLoading) return;
 
@@ -181,13 +173,11 @@ export function MessagePanel({
     socket,
   ]);
 
-  // Receive read receipts from other participants.
   useEffect(() => {
     if (!socket || !isConnected) return;
 
     function handleMessagesRead(data) {
       if (data.conversationId !== conversation.id) return;
-
       if (data.userId === user?.id) return;
 
       updateMessagesRead({
@@ -228,21 +218,34 @@ export function MessagePanel({
   }
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col bg-background">
+    <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-background">
       {/* Conversation header */}
-      <header className="flex h-16 shrink-0 items-center gap-3 border-b border-border bg-surface px-5">
+      <header className="flex min-h-16 shrink-0 items-center gap-2 border-b border-border bg-surface px-3 py-2 sm:gap-3 sm:px-5">
+        {/* Mobile back button */}
+        {onBack && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0 md:hidden"
+            onClick={onBack}
+            aria-label="Back to conversations"
+          >
+            <ArrowLeft size={21} />
+          </Button>
+        )}
+
         <Avatar
           fallback={conversationName.slice(0, 2).toUpperCase()}
           size="md"
         />
 
-        <div className="min-w-0">
-          <h2 className="truncate text-sm font-semibold text-foreground">
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-sm font-semibold text-foreground sm:text-base">
             {conversationName}
           </h2>
 
           {typingUsers.length > 0 ? (
-            <p className="text-xs text-muted">
+            <p className="truncate text-xs text-primary">
               {conversation.type === "direct" ? (
                 "Typing"
               ) : (
@@ -254,8 +257,21 @@ export function MessagePanel({
               <span className="ml-1 animate-pulse">...</span>
             </p>
           ) : (
-            <p className="text-xs text-muted">Direct Message</p>
+            <p className="text-xs text-muted">
+              {conversation.type === "direct" ? "Direct Message" : "Group Chat"}
+            </p>
           )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span
+            className={`h-2 w-2 rounded-full ${
+              isConnected && isJoined ? "bg-success" : "bg-muted"
+            }`}
+          />
+          <span className="hidden text-xs text-muted sm:inline">
+            {isConnected && isJoined ? "Connected" : "Connecting..."}
+          </span>
         </div>
       </header>
 
@@ -263,7 +279,7 @@ export function MessagePanel({
       <div
         ref={messagesContainerRef}
         onScroll={handleMessagesScroll}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-6"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 py-4 sm:px-5 sm:py-6"
       >
         {isLoading ? (
           <div className="flex flex-1 items-center justify-center">
@@ -271,11 +287,10 @@ export function MessagePanel({
           </div>
         ) : error ? (
           <div className="flex flex-1 items-center justify-center">
-            <p className="text-sm text-danger">{error}</p>
+            <p className="text-center text-sm text-danger">{error}</p>
           </div>
         ) : (
           <>
-            {/* Older messages loading indicator */}
             {isLoadingOlder && (
               <div className="flex justify-center py-3">
                 <Loading text="Loading older messages..." />
@@ -284,18 +299,17 @@ export function MessagePanel({
 
             {messages.length === 0 ? (
               <div className="flex flex-1 items-center justify-center">
-                <div className="text-center">
+                <div className="px-4 text-center">
                   <p className="text-sm font-medium text-foreground">
                     No messages yet
                   </p>
-
                   <p className="mt-1 text-xs text-muted">
                     Send a message to start this conversation.
                   </p>
                 </div>
               </div>
             ) : (
-              <div className="mt-auto space-y-4">
+              <div className="mt-auto space-y-3 sm:space-y-4">
                 {messages.map((message) => {
                   const isOwnMessage = message.sender_id === user?.id;
                   const isRead = Boolean(message.read_at);
@@ -308,7 +322,7 @@ export function MessagePanel({
                       }`}
                     >
                       <div
-                        className={`max-w-[75%] rounded-2xl px-4 py-2.5 ${
+                        className={`max-w-[88%] wrap-break-word rounded-2xl px-3 py-2 sm:max-w-[75%] sm:px-4 sm:py-2.5 ${
                           isOwnMessage
                             ? "rounded-br-md bg-primary text-white"
                             : "rounded-bl-md border border-border bg-surface text-foreground"
@@ -349,7 +363,7 @@ export function MessagePanel({
 
         {/* Typing indicator */}
         {typingUsers.length > 0 && (
-          <div className="mt-4 flex justify-start">
+          <div className="mt-3 flex justify-start">
             <div className="rounded-2xl rounded-bl-md border border-border bg-surface px-4 py-2.5">
               <p className="text-xs text-muted">
                 {typingUsers.map((user) => user.username).join(", ")}
@@ -363,15 +377,17 @@ export function MessagePanel({
 
       {/* Send error */}
       {sendError && (
-        <p className="px-5 pb-2 text-xs text-danger">{sendError}</p>
+        <p className="shrink-0 px-3 pb-2 text-xs text-danger sm:px-5">
+          {sendError}
+        </p>
       )}
 
       {/* Message composer */}
       <form
         onSubmit={handleSubmit}
-        className="flex shrink-0 items-center gap-3 border-t border-border bg-surface p-4"
+        className="flex shrink-0 items-center gap-2 border-t border-border bg-surface px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:gap-3 sm:p-4"
       >
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <Input
             type="text"
             placeholder="Type a message..."
@@ -394,6 +410,8 @@ export function MessagePanel({
 
         <Button
           type="submit"
+          size="md"
+          className="shrink-0"
           disabled={!content.trim() || isSending || !isJoined}
           loading={isSending}
         >

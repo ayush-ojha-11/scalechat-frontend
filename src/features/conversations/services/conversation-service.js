@@ -19,3 +19,29 @@ export async function getConversations({
 
   return response.data;
 }
+
+export async function getConversationById({
+  conversationId,
+  accessToken,
+  signal,
+}) {
+  const response = await apiRequest(`/conversations/${conversationId}`, {
+    method: "GET",
+    token: accessToken,
+    signal,
+  });
+
+  return response.data.conversation;
+}
+
+export async function createDirectConversation({ targetUserId, accessToken }) {
+  const response = await apiRequest("/conversations/direct", {
+    method: "POST",
+    token: accessToken,
+    body: {
+      targetUserId,
+    },
+  });
+
+  return response.data.conversation;
+}

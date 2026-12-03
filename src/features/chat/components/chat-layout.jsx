@@ -1,67 +1,100 @@
 "use client";
 
-import { useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { MessageCircle } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Loading } from "@/components/ui/loading";
 import { useAuth } from "@/features/auth/store/auth-context";
 import { useSocket } from "@/features/realtime/hooks/use-socket";
+import { useConversation } from "@/features/conversations/hooks/use-conversation";
 
 import { ChatSidebar } from "./chat-sidebar";
 import { MessagePanel } from "./message-panel";
-import { MessageCircle } from "lucide-react";
 
 export function ChatLayout() {
   const { accessToken } = useAuth();
-  const { socket, status, error, isConnected } = useSocket(accessToken);
+  const { socket, isConnected } = useSocket(accessToken);
 
-  const [selectedConversation, setSelectedConversation] = useState(null);
+  const params = useParams();
+  const router = useRouter();
+
+  const conversationId = params?.conversationId || null;
+
+  const { conversation, isLoading, error } = useConversation(
+    conversationId,
+    accessToken,
+  );
+
+  function handleSelectConversation(selectedConversation) {
+    router.push(`/chat/${selectedConversation.id}`);
+  }
+
+  function handleBackToChats() {
+    router.push("/chat");
+  }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      <ChatSidebar
-        selectedConversationId={selectedConversation?.id}
-        onSelectConversation={setSelectedConversation}
-      />
+    <div className="flex h-dvh w-full overflow-hidden bg-background">
+      {/* Conversation sidebar */}
+      <div
+        className={`
+          h-full w-full shrink-0
+          md:flex md:w-80
+          ${conversationId ? "hidden" : "flex"}
+        `}
+      >
+        <ChatSidebar
+          selectedConversationId={conversationId}
+          onSelectConversation={handleSelectConversation}
+        />
+      </div>
 
-      <main className="flex min-w-0 flex-1 flex-col">
-        {selectedConversation ? (
+      {/* Main chat panel */}
+      <main
+        className={`
+          min-w-0 flex-1 flex-col
+          ${conversationId ? "flex" : "hidden md:flex"}
+        `}
+      >
+        {!conversationId ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center">
+            <MessageCircle className="h-12 w-12 text-muted" />
+
+            <h2 className="text-lg font-semibold">Welcome to ScaleChat</h2>
+
+            <p className="text-sm text-muted">
+              Select a conversation to start messaging.
+            </p>
+          </div>
+        ) : isLoading ? (
+          <div className="flex flex-1 items-center justify-center">
+            <Loading text="Loading conversation..." />
+          </div>
+        ) : error || !conversation ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center">
+            <MessageCircle className="h-10 w-10 text-muted" />
+
+            <h2 className="text-lg font-semibold">Conversation unavailable</h2>
+
+            <p className="max-w-sm text-sm text-muted">
+              {error ||
+                "This conversation could not be found or you don't have access to it."}
+            </p>
+
+            <Button variant="outline" onClick={handleBackToChats}>
+              Back to conversations
+            </Button>
+          </div>
+        ) : (
           <MessagePanel
-            conversation={selectedConversation}
+            key={conversation.id}
+            conversation={conversation}
             accessToken={accessToken}
             socket={socket}
             isConnected={isConnected}
+            onBack={handleBackToChats}
           />
-        ) : (
-          <div className="flex flex-1 items-center justify-center p-6">
-            <div className="max-w-sm text-center">
-              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-3xl text-primary">
-                <MessageCircle size={24} />
-              </div>
-
-              <h2 className="text-xl font-semibold text-foreground">
-                Welcome to ScaleChat
-              </h2>
-
-              <p className="mt-2 text-sm leading-6 text-muted">
-                Select a conversation from your sidebar to start messaging.
-              </p>
-
-              <p className="mt-4 text-xs text-muted">
-                Connection:{" "}
-                <span
-                  className={
-                    status === "connected" ? "text-green-500" : "text-red-500"
-                  }
-                >
-                  {status}
-                </span>
-              </p>
-
-              {error && (
-                <p className="mt-2 text-xs text-danger">
-                  {error}, Please refresh
-                </p>
-              )}
-            </div>
-          </div>
         )}
       </main>
     </div>

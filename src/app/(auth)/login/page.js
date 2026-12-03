@@ -11,6 +11,8 @@ import {
 
 import { LoginForm } from "@/features/auth/components/login-form";
 import { GuestRoute } from "@/features/auth/components/guest-route";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 
 export const metadata = {
   title: "Login",
@@ -19,6 +21,9 @@ export const metadata = {
 export default function LoginPage() {
   return (
     <GuestRoute>
+      <Link href={"/"} className="flex items-center gap-1 pb-2">
+        <ArrowLeft size={12} /> <span className="text-sm">Back to home</span>
+      </Link>
       <Card>
         <CardHeader>
           <CardTitle>Welcome back</CardTitle>
