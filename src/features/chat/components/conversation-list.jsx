@@ -1,7 +1,6 @@
 "use client";
 
 import { MessageCircle, Plus, Search } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
 import { Loading } from "@/components/ui/loading";
 import { useAuth } from "@/features/auth/store/auth-context";
@@ -56,7 +55,7 @@ export function ConversationList({
           className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
         >
           <Plus size={16} />
-          <span>New message</span>
+          <span>New</span>
         </Link>
       </div>
 

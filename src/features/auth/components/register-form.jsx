@@ -1,15 +1,22 @@
 "use client";
-import { zodResolver } from "@hookform/resolvers/zod";
+
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+
 import { registerSchema } from "../validations/auth-schema";
 import { registerUser } from "../services/auth-service";
+import { useAuth } from "@/features/auth/store/auth-context";
+
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 export function RegisterForm() {
+  const router = useRouter();
+  const { login } = useAuth();
+
   const [serverError, setServerError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
 
   const {
     register,
@@ -26,13 +33,15 @@ export function RegisterForm() {
 
   async function onSubmit(values) {
     setServerError("");
-    setSuccessMessage("");
 
     try {
-      await registerUser(values);
-      setSuccessMessage("Your account has been created successfully.");
+      const response = await registerUser(values);
+
+      login(response.data);
+
+      router.replace("/chat");
     } catch (error) {
-      setServerError(error.message);
+      setServerError(error.message || "Unable to create your account.");
     }
   }
 
@@ -40,9 +49,9 @@ export function RegisterForm() {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <Input
         id="username"
-        label="username"
+        label="Username"
         placeholder="Choose a username"
-        autocomplete="username"
+        autoComplete="username"
         error={errors.username?.message}
         disabled={isSubmitting}
         {...register("username")}
@@ -69,20 +78,15 @@ export function RegisterForm() {
         disabled={isSubmitting}
         {...register("password")}
       />
+
       {serverError && (
         <p role="alert" className="text-sm text-danger">
           {serverError}
         </p>
       )}
 
-      {successMessage && (
-        <p role="status" className="text-sm text-success">
-          {successMessage}
-        </p>
-      )}
-
-      <Button type="submit" className="w-full" disabled={isSubmitting}>
-        {isSubmitting ? "Creating account..." : "Create account"}
+      <Button type="submit" className="w-full" loading={isSubmitting}>
+        Create account
       </Button>
     </form>
   );

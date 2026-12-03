@@ -22,6 +22,19 @@ import {
 
 import { getCurrentUser } from "@/features/users/services/user-service";
 
+// Share one refresh request across AuthProvider effect executions.
+let refreshPromise = null;
+
+function refreshSessionOnce(refreshToken) {
+  if (!refreshPromise) {
+    refreshPromise = refreshSession(refreshToken).finally(() => {
+      refreshPromise = null;
+    });
+  }
+
+  return refreshPromise;
+}
+
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
@@ -29,14 +42,17 @@ export function AuthProvider({ children }) {
   const [accessToken, setAccessToken] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Establish an authenticated session after login or registration.
   const login = useCallback(({ user, accessToken, refreshToken }) => {
+    saveRefreshToken(refreshToken);
     setUser(user);
     setAccessToken(accessToken);
-    saveRefreshToken(refreshToken);
   }, []);
 
+  // Revoke the refresh token and clear the local session.
   const logout = useCallback(async () => {
     const refreshToken = getRefreshToken();
+
     try {
       if (refreshToken) {
         await logoutUser(refreshToken);
@@ -50,6 +66,7 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // Restore the session when the application starts.
   useEffect(() => {
     let isMounted = true;
 
@@ -57,18 +74,23 @@ export function AuthProvider({ children }) {
       const refreshToken = getRefreshToken();
 
       if (!refreshToken) {
-        setIsLoading(false);
+        if (isMounted) {
+          setIsLoading(false);
+        }
         return;
       }
 
       try {
-        const refreshResponse = await refreshSession(refreshToken);
+        // Concurrent calls share the same refresh request.
+        const refreshResponse = await refreshSessionOnce(refreshToken);
 
         const { accessToken: newAccessToken, refreshToken: newRefreshToken } =
           refreshResponse.data;
 
+        // Save the rotated refresh token.
         saveRefreshToken(newRefreshToken);
 
+        // Fetch the authenticated user's profile.
         const currentUser = await getCurrentUser(newAccessToken);
 
         if (!isMounted) return;
@@ -77,9 +99,11 @@ export function AuthProvider({ children }) {
         setUser(currentUser);
       } catch (error) {
         console.error("Session restoration failed:", error);
-        removeRefreshToken();
 
+        // Don't clear a potentially newer session if this effect
+        // has already been cleaned up.
         if (isMounted) {
+          removeRefreshToken();
           setUser(null);
           setAccessToken(null);
         }
