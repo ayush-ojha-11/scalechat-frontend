@@ -132,4 +132,4 @@ The frontend communicates with the separate ScaleChat backend repository:
 
 ## License
 
-Private project. All rights reserved.
+Open source project. All rights reserved.
